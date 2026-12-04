@@ -32,6 +32,7 @@ See [Task 1 Architecture Trade-offs](apps/metering/TRADE_OFFS.md) for alternativ
 - Use a single confirmed React snapshot alongside a server-authoritative in-memory board. Derive views from the task array, and keep sparse editor drafts local. Adding a store or cache would give this small screen another state layer to reconcile.
 - Serve the Vite build and API together. Use HTTP for writes and full SSE snapshots for server updates. A revision orders snapshots within a server instance. An initial SSE event establishes the instance and transport readiness after a reconnect.
 - Compare original values only for patched fields. This preserves independent edits, makes same-field conflicts visible, and keeps unsuccessful writes atomic. ABA changes can pass that comparison. Reloading current values is explicit so a conflict does not erase the draft.
+- Keep manual recovery for ambiguous task creation. Retrying a committed create after its response is lost can create a duplicate. The [Task 2 trade-offs](apps/task-board/TRADE_OFFS.md) describe stronger options and when to use them.
 - Defer optimistic writes, persistence, authentication, and per-client SSE buffer management. Use the remaining delivery time for deterministic state tests, HTTP/SSE verification, and browser checks.
 
 ## Optional delivery improvement — Docker
