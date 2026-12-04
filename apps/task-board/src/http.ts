@@ -30,6 +30,21 @@ export function createBoardApp(board: Board, staticDir?: string) {
   });
 
   const edits = express.Router();
+  edits.use(
+    express.json({
+      limit: "16kb",
+      verify(_request, _response, body, encoding) {
+        if (encoding !== "utf-8") return;
+        try {
+          new TextDecoder("utf-8", { fatal: true }).decode(body);
+        } catch {
+          throw Object.assign(new Error("Malformed UTF-8"), {
+            type: "entity.parse.failed",
+          });
+        }
+      },
+    }),
+  );
   edits.use((request, response, next) => {
     const instance = request.get("X-Board-Instance");
     if (!instance) {
@@ -40,7 +55,6 @@ export function createBoardApp(board: Board, staticDir?: string) {
       next();
     }
   });
-  edits.use(express.json({ limit: "16kb" }));
 
   function sendResult(
     response: Response,
@@ -89,6 +103,15 @@ export function createBoardApp(board: Board, staticDir?: string) {
   ) => {
     if (response.headersSent) {
       next(error);
+      return;
+    }
+    if (
+      error &&
+      typeof error === "object" &&
+      "type" in error &&
+      error.type === "entity.parse.failed"
+    ) {
+      response.status(400).json({ error: "invalid_request" });
       return;
     }
     if (

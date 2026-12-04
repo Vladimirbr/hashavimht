@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import type { AddressInfo } from "node:net";
-import { test } from "node:test";
-import { createBoard } from "../src/board.ts";
+import { test, type TestContext } from "node:test";
+import { createBoard, type Board } from "../src/board.ts";
 import { createBoardApp } from "../src/http.ts";
 import type { BoardSnapshot } from "../src/contracts.ts";
 
@@ -43,8 +43,7 @@ async function subscribe(base: string) {
   };
 }
 
-test("streams the same committed board to two clients and recovers with a fresh snapshot", async (t) => {
-  const board = createBoard({ initialTasks: [], random: () => 0 });
+async function startBoard(t: TestContext, board: Board) {
   const { app, closeStreams } = createBoardApp(board);
   const server = app.listen(0, "127.0.0.1");
   t.after(async () => {
@@ -54,7 +53,12 @@ test("streams the same committed board to two clients and recovers with a fresh 
     });
   });
   await once(server, "listening");
-  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+}
+
+test("streams the same committed board to two clients and recovers with a fresh snapshot", async (t) => {
+  const board = createBoard({ initialTasks: [], random: () => 0 });
+  const base = await startBoard(t, board);
   const a = await subscribe(base);
   const b = await subscribe(base);
   const initial = await a.next();
@@ -143,4 +147,40 @@ test("streams the same committed board to two clients and recovers with a fresh 
   });
   await a.close();
   await reconnected.close();
+});
+
+test("rejects malformed UTF-8 in create and patch without changing the board", async (t) => {
+  const board = createBoard({ initialTasks: [] });
+  board.create({ title: "Original" });
+  const before = board.getSnapshot();
+  const task = before.tasks[0];
+  const base = await startBoard(t, board);
+  const cases = [
+    ["POST", "/api/tasks", '{"title":"', '"}'],
+    [
+      "PATCH",
+      "/api/tasks/" + task.id,
+      '{"changes":{"title":"',
+      '","status":"done"},"expected":{"title":"Original","status":"todo"}}',
+    ],
+  ];
+  for (const [method, path, prefix, suffix] of cases) {
+    const body = Uint8Array.from([
+      ...Buffer.from(prefix),
+      0xc3,
+      ...Buffer.from(suffix),
+    ]);
+    const response = await fetch(base + path, {
+      method,
+      headers: {
+        "Content-Type": "application/json",
+        "X-Board-Instance": before.instanceId,
+      },
+      body,
+      signal: AbortSignal.timeout(5000),
+    });
+    assert.equal(response.status, 400);
+    assert.deepEqual(await response.json(), { error: "invalid_request" });
+    assert.deepEqual(board.getSnapshot(), before);
+  }
 });
