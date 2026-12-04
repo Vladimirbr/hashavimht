@@ -1,8 +1,6 @@
 import { useEffect, useReducer, useRef, useState } from "react";
-import { boardReducer, emptyBoard } from "./client-state.ts";
+import { boardReducer, emptyBoard, type BoardProblem } from "./client-state.ts";
 import type { BoardSnapshot } from "./contracts.ts";
-
-type Problem = { taskId: string | null; message: string };
 
 function isSnapshot(value: unknown): value is BoardSnapshot {
   return (
@@ -24,7 +22,7 @@ export function useBoard() {
   const [state, dispatch] = useReducer(boardReducer, emptyBoard);
   const [streamKey, setStreamKey] = useState(0);
   const [pending, setPending] = useState(false);
-  const [problem, setProblem] = useState<Problem | null>(null);
+  const [problem, setProblem] = useState<BoardProblem | null>(null);
   const generation = useRef(0);
   const instance = useRef<string | null>(null);
   const streamReady = useRef(false);
@@ -97,6 +95,10 @@ export function useBoard() {
     setProblem(null);
     const isCurrent = () =>
       activeMutation.current === token && instance.current === startingInstance;
+    const mutationProblem = (message: string): BoardProblem =>
+      taskId === null
+        ? { scope: "board", message }
+        : { scope: fromEditor ? "editor" : "inline", taskId, message };
 
     try {
       const path =
@@ -126,28 +128,25 @@ export function useBoard() {
         dispatch({ type: "snapshot", snapshot: data.snapshot });
       switch (data?.error) {
         case "field_conflict":
-          setProblem({
-            taskId: fromEditor ? taskId : null,
-            message:
+          setProblem(
+            mutationProblem(
               "A field you changed was updated elsewhere. Check the current values before saving again.",
-          });
+            ),
+          );
           break;
         case "task_missing":
-          setProblem({ taskId: null, message: "That task was deleted." });
+          setProblem({ scope: "board", message: "That task was deleted." });
           break;
         case "board_restarted":
           setProblem({
-            taskId: null,
+            scope: "board",
             message: "The server restarted. Reconnecting to the board.",
           });
           reconnect();
           break;
         case "invalid_task":
         case "invalid_request":
-          setProblem({
-            taskId: fromEditor ? taskId : null,
-            message: "The server rejected these task values.",
-          });
+          setProblem(mutationProblem("The server rejected these task values."));
           break;
         default:
           throw new Error("Unexpected mutation response");
@@ -155,7 +154,7 @@ export function useBoard() {
     } catch {
       if (isCurrent()) {
         setProblem({
-          taskId: null,
+          scope: "board",
           message:
             "Could not confirm the change. Check the refreshed board before retrying.",
         });

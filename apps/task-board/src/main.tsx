@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { deriveViews } from "./client-state.ts";
+import { deriveViews, visibleProblem } from "./client-state.ts";
 import { useBoard } from "./use-board.ts";
 import {
   ActivityLog,
@@ -19,12 +19,7 @@ function App() {
   const task = snapshot?.tasks.find((item) => item.id === selectedId);
   const blocked = pending || !connected;
   const views = deriveViews(snapshot?.tasks ?? []);
-  const editorMessage =
-    task && problem?.taskId === task.id ? problem.message : undefined;
-  const boardMessage =
-    problem && (!editorMessage || problem.taskId === null)
-      ? problem.message
-      : undefined;
+  const { editorMessage, boardMessage } = visibleProblem(state, problem);
 
   return (
     <main className="shell">

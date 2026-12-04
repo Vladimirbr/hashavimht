@@ -18,6 +18,10 @@ type BoardAction =
   | { type: "select"; id: string | null }
   | { type: "disconnect" };
 
+export type BoardProblem =
+  | { scope: "board"; message: string }
+  | { scope: "editor" | "inline"; taskId: string; message: string };
+
 export const emptyBoard: BoardState = {
   snapshot: null,
   selectedId: null,
@@ -47,6 +51,20 @@ export function boardReducer(
       ? state.selectedId
       : null,
   };
+}
+
+export function visibleProblem(
+  state: BoardState,
+  problem: BoardProblem | null,
+): { boardMessage?: string; editorMessage?: string } {
+  if (!problem) return {};
+  if (problem.scope === "board") return { boardMessage: problem.message };
+  if (!state.snapshot?.tasks.some((task) => task.id === problem.taskId))
+    return {};
+  if (problem.scope === "inline") return { boardMessage: problem.message };
+  return state.selectedId === problem.taskId
+    ? { editorMessage: problem.message }
+    : {};
 }
 
 export function deriveViews(tasks: Task[]) {

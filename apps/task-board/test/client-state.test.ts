@@ -6,6 +6,7 @@ import {
   emptyBoard,
   emptyDraft,
   changeDraft,
+  visibleProblem,
 } from "../src/client-state.ts";
 import type { BoardSnapshot, Task } from "../src/contracts.ts";
 
@@ -81,6 +82,49 @@ test("accepts a restarted instance only through an initial event and clears dele
     snapshot: snapshot(6, []),
   });
   assert.equal(deleted.selectedId, null);
+});
+
+test("a delayed editor conflict after remote deletion cannot surface as a board error", () => {
+  const opened = boardReducer(
+    boardReducer(emptyBoard, { type: "initial", snapshot: snapshot(1) }),
+    { type: "select", id: task.id },
+  );
+  const problem = {
+    scope: "editor",
+    taskId: task.id,
+    message: "A field you changed was updated elsewhere.",
+  } as const;
+  assert.deepEqual(visibleProblem(opened, problem), {
+    editorMessage: problem.message,
+  });
+
+  const deleted = boardReducer(opened, {
+    type: "snapshot",
+    snapshot: snapshot(3, []),
+  });
+  const afterDelayedConflict = boardReducer(deleted, {
+    type: "snapshot",
+    snapshot: snapshot(2),
+  });
+  assert.equal(afterDelayedConflict, deleted);
+  assert.deepEqual(visibleProblem(afterDelayedConflict, problem), {});
+  assert.deepEqual(
+    visibleProblem(afterDelayedConflict, { ...problem, scope: "inline" }),
+    {},
+  );
+  assert.deepEqual(
+    visibleProblem(boardReducer(opened, { type: "select", id: null }), problem),
+    {},
+  );
+  assert.deepEqual(
+    visibleProblem(afterDelayedConflict, {
+      scope: "board",
+      message: "Reconnecting",
+    }),
+    {
+      boardMessage: "Reconnecting",
+    },
+  );
 });
 
 test("derives status counts and assignee groups together after reassignment", () => {
