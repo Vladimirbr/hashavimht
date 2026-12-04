@@ -6,11 +6,13 @@ The service meters requests to an AI application. Each accepted request uses one
 
 ```text
 Client -> HTTP validation -> SQLite admission transaction
-                            -> 429 if quota is exhausted
-                            -> 503 if storage cannot admit the request
-                            -> commit one usage record
-                                  -> simulated AI call
-                                  -> record outcome -> HTTP response
+                            -> existing key: replay outcome or return 409
+                            -> new request: check the quota
+                               -> 429 if quota is exhausted
+                               -> 503 if the admission write cannot commit
+                               -> commit one usage record -> simulated AI call
+                                  -> record outcome -> 200 or 502
+                                  -> outcome write fails -> 503 with request ID
 
 Client -> usage endpoint -> count records in the current UTC window
 ```
@@ -41,7 +43,9 @@ The usage endpoint returns the current configured limit, current usage, remainin
 
 The optional `Idempotency-Key` header is scoped to a user. The ledger stores the key and a SHA-256 digest of the input for keyed calls. The raw prompt is excluded. Keys should be opaque and contain no personal information. An existing key is examined within the admission transaction before any quota rejection. An identical request with a completed outcome receives that outcome, an unresolved attempt returns `409`, and a different prompt with the same key returns `409`. This avoids reissuing a provider call whose outcome is unknown. The local sample retains the keys with the ledger, so a new logical request needs a fresh key, including on a new day.
 
-The simulator fails or completes within a short bounded delay. A real provider call would use an explicit deadline, and timeout would count as a provider failure after admission. Storage calls fail closed and have a short SQLite busy timeout. The local server relies on process exit to release SQLite connections and locks. An in-flight request can remain pending on shutdown, and unknown outcomes require manual investigation. SQLite gives durable local transaction records. A deployment would need filesystem access controls, backups, and separate tamper-evidence controls.
+The simulator waits 100–500 ms and fails about 15% of the time. A real provider call would use an explicit deadline, and timeout would count as a provider failure after admission. Storage operations wait up to 100 ms for a SQLite lock. If the admission commit fails, the transaction rolls back and the simulator is skipped. If the later outcome write fails, the committed row remains pending and the request ID supports investigation.
+
+The local server relies on process exit to release SQLite connections and locks. An in-flight request can remain pending on shutdown, and unknown outcomes require manual investigation. SQLite gives durable local transaction records. A deployment would need filesystem access controls, backups, and separate tamper-evidence controls.
 
 ## 4. Scaling and trade-offs
 

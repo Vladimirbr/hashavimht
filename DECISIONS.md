@@ -13,6 +13,7 @@
 - Count an indexed UTC-day range directly from the SQLite ledger. A write transaction serializes the count and insert. A materialized counter or rolling window adds complexity at this scale. Keep the limit in the evidence row so later configuration changes are explainable.
 - Resolve the database setting as a filesystem path so SQLite's special connection strings cannot accidentally disable durable evidence.
 - Return `429` for quota exhaustion and `503` for a ledger failure. After committing admission, a failed outcome update returns `503` with the accepted request ID. A pending row can mean the AI call is still running or its outcome was lost.
+- Keep the simulator outcome write outside the admission transaction so simulated latency holds no write lock. Test a blocked admission commit separately from a blocked outcome write because the first must roll back the charge and the second must retain it.
 - Add optional idempotency once the core metering tests pass. Retain keys per user and compare a digest of the prompt before counting quota. Store only the outcome because the successful response is constant. Clients without keys can spend another credit on retry.
 - Use deterministic clocks, gated simulator callbacks, and real SQLite and HTTP tests. Runtime AI delay and failure are randomized for the demonstration.
 - Validate UTF-8 bytes before parsing JSON so malformed bytes cannot turn into a valid replacement-character prompt, spend a credit, or replay an idempotency key. The API accepts JSON bodies encoded in UTF-8.
@@ -21,4 +22,5 @@
 
 - The local app trusts the path user ID, binds to loopback, and serves one process and local file. Authentication, shared storage across hosts, reconciliation of pending calls, audit export, and ledger retention are design topics for a deployed service.
 - The ledger and idempotency keys remain in the database until removed by an operator. Avoid personal data in keys. A prompt digest is for equality checks and does not make easily guessed content confidential.
+- Use the platform's process shutdown for the local exercise. The process releases database locks on exit. An interrupted admission that committed remains charged, with its outcome pending if the final write did not finish.
 - Task 2 is outside the current implementation phase.
