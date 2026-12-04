@@ -1,0 +1,23 @@
+{
+  "name": "@assignment/task-board",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "vite build && node src/server.ts",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "vite": "^7.2.0"
+  }
+}
