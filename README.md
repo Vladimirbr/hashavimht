@@ -20,16 +20,54 @@ pnpm start:metering
 
 The API listens at `http://127.0.0.1:3001` and creates `apps/metering/data/usage.sqlite` automatically. Defaults are five credits per user per UTC day. To override them, set `PORT`, `DAILY_QUOTA`, or `DATABASE_PATH` in the environment or copy `apps/metering/.env.example` to `apps/metering/.env`. Relative database paths resolve from `apps/metering`.
 
-```sh
-curl http://127.0.0.1:3001/users/alice/usage
+### Request and response example
 
+Check the balance for a fresh user.
+
+```sh
+curl -sS http://127.0.0.1:3001/users/alice/usage
+```
+
+```json
+{
+  "limit": 5,
+  "used": 0,
+  "remaining": 5,
+  "resetsAt": "2026-12-05T00:00:00.000Z"
+}
+```
+
+Send a request to the simulator.
+
+```sh
 curl -i http://127.0.0.1:3001/users/alice/ai-requests \
   -H 'Content-Type: application/json' \
   -H 'Idempotency-Key: alice-demo-1' \
   -d '{"prompt":"Summarize our meeting"}'
 ```
 
-Run the GET again after the POST. On a fresh user, `used` becomes 1 whether the simulator returned `200` or `502`. Repeat the same POST with the same key and prompt. A completed outcome is replayed with the same request ID and `used` stays at 1, even if the quota is exhausted. Use a fresh key for a new logical request.
+An example `200 OK` response body follows. The simulator sometimes returns `502 ai_failed` with the charged request ID instead.
+
+```json
+{
+  "requestId": "388d464b-54b5-44de-96a7-5f02cc99940c",
+  "answer": "Simulated AI response"
+}
+```
+
+Run the GET again. With either simulator outcome, it now returns `used: 1` and `remaining: 4`. Repeat the same POST with the same key and prompt to get the same outcome and request ID without spending another credit. Use a fresh key for each new logical request. After five admissions at the default limit, a POST with a new key returns `429 Too Many Requests`, a `Retry-After` header, and a body like this:
+
+```json
+{
+  "error": "quota_exceeded",
+  "limit": 5,
+  "used": 5,
+  "remaining": 0,
+  "resetsAt": "2026-12-05T00:00:00.000Z"
+}
+```
+
+The reset timestamp follows the current UTC quota window.
 
 ## HTTP behavior
 
@@ -77,6 +115,56 @@ Open `http://127.0.0.1:5173`. The command builds the React client and serves it 
 1. Add a task, then change its status in the list, its assignee in the editor, and its priority in the assignee view. Watch the summary, assignee groups, and activity log reflect the same confirmed task.
 2. Open the board in a second tab. New edits and mock-server updates propagate to both tabs over SSE. Mock updates appear in the activity log every few seconds while tasks remain.
 3. Select a task in one tab and delete it in the other. The first tab closes the editor. Restarting the mock server restores the seeded board and resets the activity log.
+
+### HTTP and SSE example
+
+Open the event stream in one terminal and leave it running.
+
+```sh
+curl -NsS http://127.0.0.1:5173/api/events
+```
+
+The server sends an initial `snapshot` event. The examples below show selected fields. Full HTTP and SSE payloads include all tasks and the recent activity feed.
+
+```text
+event: snapshot
+data: {"instanceId":"7691ae5c-f35f-4990-9230-800546d4b242","revision":0}
+```
+
+In a second terminal, replace `COPY_INSTANCE_ID_FROM_STREAM` with the `instanceId` from your stream and run:
+
+```sh
+board_instance='COPY_INSTANCE_ID_FROM_STREAM'
+curl -i http://127.0.0.1:5173/api/tasks \
+  -H 'Content-Type: application/json' \
+  -H "X-Board-Instance: $board_instance" \
+  -d '{"title":"Confirm release sign-off","assignee":null}'
+```
+
+The `201 Created` response includes the new task and its board revision.
+
+```json
+{
+  "instanceId": "7691ae5c-f35f-4990-9230-800546d4b242",
+  "revision": 1,
+  "tasks": [
+    {
+      "id": "4bf4a7f7-ea60-414f-9dfc-25d3e05c8c4c",
+      "title": "Confirm release sign-off",
+      "assignee": null,
+      "status": "todo",
+      "priority": "medium"
+    }
+  ]
+}
+```
+
+In the first terminal, the `update` event for that creation carries the same revision as the HTTP response. There may also be updates from the mock timer, so match by revision.
+
+```text
+event: update
+data: {"instanceId":"7691ae5c-f35f-4990-9230-800546d4b242","revision":1}
+```
 
 React owns one confirmed snapshot in a reducer at the shared parent. Counts and groups are derived from its tasks, and the editor keeps a local sparse draft. A write compares the original values of only the edited fields. On a conflict, the editor keeps the draft and offers to reload the latest values. The root verification commands above cover both applications.
 
