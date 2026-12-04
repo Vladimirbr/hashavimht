@@ -86,7 +86,11 @@ test("admits only one of two overlapping requests for the last credit", async (t
   });
   const first = api.post("alice", { prompt: "hello" }, "in-flight");
   try {
-    await started.promise;
+    const firstEvent = await Promise.race([
+      started.promise.then(() => "started"),
+      first.then((response) => response.status),
+    ]);
+    assert.equal(firstEvent, "started");
     const second = await api.post();
     assert.equal(second.status, 429);
     const duplicate = await api.post("alice", { prompt: "hello" }, "in-flight");
@@ -157,9 +161,10 @@ test("keeps an accepted request chargeable after closing without an AI outcome",
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const path = join(directory, "usage.sqlite");
   const now = () => Date.parse("2026-12-04T12:00:00.000Z");
+  const key = { value: "interrupted", hash: "test-prompt-hash" };
   const before = openLedger(path);
   try {
-    assert.equal(before.admit("alice", 1, now).kind, "accepted");
+    assert.equal(before.admit("alice", 1, now, key).kind, "accepted");
   } finally {
     before.close();
   }
@@ -167,15 +172,22 @@ test("keeps an accepted request chargeable after closing without an AI outcome",
   try {
     assert.equal(after.getUsage("alice", 1, now).used, 1);
     assert.equal(after.admit("alice", 1, now).kind, "quota_exceeded");
+    const original = after.admit("alice", 1, now, key);
+    assert.equal(original.kind, "existing");
+    assert.equal(original.status, "pending");
   } finally {
     after.close();
   }
 });
 
-test("rejects invalid JSON and missing prompts without charging", async (t) => {
+test("rejects invalid JSON and invalid prompts without charging", async (t) => {
   const api = await fixture(t);
   assert.equal((await api.postMalformed()).status, 400);
   assert.equal((await api.post("alice", { prompt: " " })).status, 400);
+  assert.equal(
+    (await api.post("alice", { prompt: String.fromCharCode(0xd800) })).status,
+    400,
+  );
   assert.equal((await api.post("invalid%20user")).status, 400);
   assert.equal((await (await api.usage()).json()).used, 0);
 });

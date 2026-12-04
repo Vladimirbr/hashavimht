@@ -66,7 +66,8 @@ export function createApp({
       if (
         typeof prompt !== "string" ||
         prompt.length > 4000 ||
-        prompt.trim().length === 0
+        prompt.trim().length === 0 ||
+        !prompt.isWellFormed()
       ) {
         response.status(400).json({ error: "invalid_prompt" });
         return;

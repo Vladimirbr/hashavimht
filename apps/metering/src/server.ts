@@ -1,5 +1,5 @@
 import { mkdirSync } from "node:fs";
-import { dirname } from "node:path";
+import { dirname, resolve } from "node:path";
 import { setTimeout } from "node:timers/promises";
 import { createApp } from "./app.ts";
 import { openLedger } from "./ledger.ts";
@@ -31,8 +31,10 @@ async function simulateAI(): Promise<void> {
 try {
   const port = positiveInteger("PORT", 3001, 65_535);
   const limit = positiveInteger("DAILY_QUOTA", 5);
-  const path = process.env.DATABASE_PATH ?? "data/usage.sqlite";
-  if (!path.trim()) throw new Error("DATABASE_PATH must not be blank");
+  const configuredPath = process.env.DATABASE_PATH ?? "data/usage.sqlite";
+  if (!configuredPath.trim())
+    throw new Error("DATABASE_PATH must not be blank");
+  const path = resolve(configuredPath);
   mkdirSync(dirname(path), { recursive: true });
   const ledger = openLedger(path);
   const server = createApp({
