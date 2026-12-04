@@ -22,7 +22,7 @@ curl -i http://127.0.0.1:3001/users/alice/ai-requests \
 
 The usage endpoint returns `limit`, `used`, `remaining`, and `resetsAt`. Each admitted request spends one credit. The simulator introduces a random delay and can return `502 ai_failed` after admission. Exhausted quota returns `429 quota_exceeded` with `Retry-After`. An unavailable or busy database returns `503 storage_unavailable`. If an outcome write fails after admission, the response carries the charged request ID.
 
-The optional idempotency key is scoped to a user. A repeat with the same key and prompt returns the original outcome, even if the quota is exhausted. A conflicting prompt or an attempt whose outcome is still unknown returns `409`. Use a fresh key for each new logical request. Prompts must be well-formed Unicode and contain at least one non-whitespace character, with a limit of 4,000 UTF-16 code units. User IDs accept letters, digits, underscores, and hyphens.
+The optional idempotency key is scoped to a user. A repeat with the same key and prompt returns the original outcome, even if the quota is exhausted. A conflicting prompt or an attempt whose outcome is still unknown returns `409`. Use a fresh key for each new logical request. JSON request bodies use UTF-8. Malformed UTF-8 returns `400 invalid_json` and other declared charsets return `415 unsupported_charset`. Prompts must be well-formed Unicode and contain at least one non-whitespace character, with a limit of 4,000 UTF-16 code units. User IDs accept letters, digits, underscores, and hyphens.
 
 ## Verification
 

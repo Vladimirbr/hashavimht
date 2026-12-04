@@ -15,6 +15,7 @@
 - Return `429` for quota exhaustion and `503` for a ledger failure. After committing admission, a failed outcome update returns `503` with the accepted request ID. A pending row can mean the AI call is still running or its outcome was lost.
 - Add optional idempotency once the core metering tests pass. Retain keys per user and compare a digest of the prompt before counting quota. Store only the outcome because the successful response is constant. Clients without keys can spend another credit on retry.
 - Use deterministic clocks, gated simulator callbacks, and real SQLite and HTTP tests. Runtime AI delay and failure are randomized for the demonstration.
+- Validate UTF-8 bytes before parsing JSON so malformed bytes cannot turn into a valid replacement-character prompt, spend a credit, or replay an idempotency key. The API accepts JSON bodies encoded in UTF-8.
 
 ## Limits and deferred work
 

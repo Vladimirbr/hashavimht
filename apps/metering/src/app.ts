@@ -55,7 +55,23 @@ export function createApp({
 
   app.post(
     "/users/:userId/ai-requests",
-    express.json({ limit: "32kb" }),
+    express.json({
+      limit: "32kb",
+      verify(_request, _response, body, encoding) {
+        if (encoding !== "utf-8") {
+          throw Object.assign(new Error("JSON must use UTF-8"), {
+            type: "charset.unsupported",
+          });
+        }
+        try {
+          new TextDecoder("utf-8", { fatal: true }).decode(body);
+        } catch {
+          throw Object.assign(new Error("Malformed UTF-8"), {
+            type: "entity.parse.failed",
+          });
+        }
+      },
+    }),
     async (request, response) => {
       const { userId } = request.params;
       if (!userIdPattern.test(userId)) {
@@ -146,6 +162,10 @@ export function createApp({
       return;
     }
     if (error && typeof error === "object" && "type" in error) {
+      if (error.type === "charset.unsupported") {
+        response.status(415).json({ error: "unsupported_charset" });
+        return;
+      }
       if (error.type === "entity.too.large") {
         response.status(413).json({ error: "payload_too_large" });
         return;
