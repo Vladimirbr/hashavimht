@@ -18,6 +18,8 @@
 - Use deterministic clocks, gated simulator callbacks, and real SQLite and HTTP tests. Runtime AI delay and failure are randomized for the demonstration.
 - Validate UTF-8 bytes before parsing JSON so malformed bytes cannot turn into a valid replacement-character prompt, spend a credit, or replay an idempotency key. The API accepts JSON bodies encoded in UTF-8.
 
+See [Task 1 Architecture Trade-offs](apps/metering/TRADE_OFFS.md) for alternative designs, correctness implications, and criteria for adopting them.
+
 ## Limits and deferred work
 
 - The local app trusts the path user ID, binds to loopback, and serves one process and local file. Authentication, shared storage across hosts, reconciliation of pending calls, audit export, and ledger retention are design topics for a deployed service.

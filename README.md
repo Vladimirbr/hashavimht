@@ -62,7 +62,7 @@ Clean-clone verification exercised both endpoints and checked the ledger after p
 
 The implementation runs on loopback with one local SQLite file and trusts the user ID in the path. Authentication, shared storage across server instances, and reconciliation of unknown outcomes are design considerations for a deployed service. After an interruption, a charged request can remain pending.
 
-See the [Task 1 design](apps/metering/DESIGN.md) and [engineering decisions](DECISIONS.md). Task 2 is pending.
+See the [Task 1 design](apps/metering/DESIGN.md), [architecture trade-offs](apps/metering/TRADE_OFFS.md), and [engineering decisions](DECISIONS.md). Task 2 is pending.
 
 ## AI tooling
 
