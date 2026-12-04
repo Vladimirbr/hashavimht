@@ -26,7 +26,13 @@ See [Task 1 Architecture Trade-offs](apps/metering/TRADE_OFFS.md) for alternativ
 - The local app trusts the path user ID, binds to loopback, and serves one process and local file. Authentication, shared storage across hosts, reconciliation of pending calls, audit export, and ledger retention are design topics for a deployed service.
 - The ledger and idempotency keys remain in the database until removed by an operator. Avoid personal data in keys. A prompt digest is for equality checks and does not make easily guessed content confidential.
 - Use the platform's process shutdown for the local exercise. The process releases database locks on exit. An interrupted admission that committed remains charged, with its outcome pending if the final write did not finish.
-- Task 2 is outside the current implementation phase.
+
+## Task 2 — shared task board
+
+- Use a single confirmed React snapshot alongside a server-authoritative in-memory board. Derive views from the task array, and keep sparse editor drafts local. Adding a store or cache would give this small screen another state layer to reconcile.
+- Serve the Vite build and API together. Use HTTP for writes and full SSE snapshots for server updates. A revision orders snapshots within a server instance. An initial SSE event establishes the instance and transport readiness after a reconnect.
+- Compare original values only for patched fields. This preserves independent edits, makes same-field conflicts visible, and keeps unsuccessful writes atomic. ABA changes can pass that comparison. Reloading current values is explicit so a conflict does not erase the draft.
+- Defer optimistic writes, persistence, authentication, and per-client SSE buffer management. Use the remaining delivery time for deterministic state tests, HTTP/SSE verification, and browser checks.
 
 ## Optional delivery improvement — Docker
 

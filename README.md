@@ -58,12 +58,28 @@ pnpm format:check
 
 Clean-clone verification exercised both endpoints and checked the ledger after process exit. Additional local probes covered concurrent readers and writers, retries across midnight, disconnects, interrupted processes, and restarts with a changed quota.
 
-## Scope
+## Task 1 scope
 
 The implementation runs on loopback with one local SQLite file and trusts the user ID in the path. Authentication, shared storage across server instances, and reconciliation of unknown outcomes are design considerations for a deployed service. After an interruption, a charged request can remain pending.
 
-See the [Task 1 design](apps/metering/DESIGN.md), [architecture trade-offs](apps/metering/TRADE_OFFS.md), and [engineering decisions](DECISIONS.md). Task 2 is pending.
+See the [Task 1 design](apps/metering/DESIGN.md), [architecture trade-offs](apps/metering/TRADE_OFFS.md), and [engineering decisions](DECISIONS.md).
+
+## Task 2 — Shared-State Web Application
+
+After the same one-time `pnpm install --frozen-lockfile`, run this from the repository root:
+
+```sh
+pnpm start:board
+```
+
+Open `http://127.0.0.1:5173`. The command builds the React client and serves it with the mock API from one process. Set `PORT` in the environment to use a different port. The board can run alongside the metering API.
+
+1. Add a task, then change its status in the list, its assignee in the editor, and its priority in the assignee view. Watch the summary, assignee groups, and activity log reflect the same confirmed task.
+2. Open the board in a second tab. New edits and mock-server updates propagate to both tabs over SSE. Mock updates appear in the activity log every few seconds while tasks remain.
+3. Select a task in one tab and delete it in the other. The first tab closes the editor. Restarting the mock server restores the seeded board and resets the activity log.
+
+React owns one confirmed snapshot in a reducer at the shared parent. Counts and groups are derived from its tasks, and the editor keeps a local sparse draft. A write compares the original values of only the edited fields. On a conflict, the editor keeps the draft and offers to reload the latest values. See the [Task 2 design](apps/task-board/DESIGN.md) for the synchronization rules and trade-offs. The root verification commands above cover both applications.
 
 ## AI tooling
 
-Codex helped review the assignment and architecture, draft the implementation and tests, and check the changes against the agreed plan. The repository documents the resulting decisions and verification steps so they can be reviewed and reproduced independently.
+Codex helped review the assignment and architecture, draft the implementations and tests, and check the changes against the agreed plans. Independent reviews and local verification covered quota and billing evidence in Task 1 and shared-state and SSE behavior in Task 2. The repository records the resulting decisions and verification steps.
