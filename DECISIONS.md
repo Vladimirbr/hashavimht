@@ -37,8 +37,6 @@ See [Task 1 Architecture Trade-offs](apps/metering/TRADE_OFFS.md) for alternativ
 
 See [Task 2 architecture alternatives](apps/task-board/TRADE_OFFS.md) for the rationale and [edge-case verification](apps/task-board/EDGE_CASES.md) for verification evidence and limits.
 
-## Optional delivery improvement — Docker
+## Container delivery
 
-Keep the documented pnpm workflow as the primary startup path. After both assignments pass their clean-clone checks, consider Docker if the remaining time and Codex budget cover both packaging and verification. A container can give reviewers a pinned runtime without installing Node locally. It adds image builds, network configuration, and volume permissions to troubleshoot. Prefer the verified pnpm path alone if a second startup path would take time away from required work or cannot be tested.
-
-If selected, use two minimal Dockerfiles, a root `compose.yaml` and `.dockerignore`, pinned Node and pnpm versions, and the frozen dependency lockfile. Run each application as a non-root user, make the bind address and ports configurable, and mount the Task 1 SQLite data directory in a named volume writable by that user. Verify individual and combined startup, both images, application routes, and persistence after recreating the metering container. Add README commands only after those checks pass.
+Docker is deferred. The verified pnpm workflow is the supported startup path for both assignments.

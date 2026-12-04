@@ -20,6 +20,8 @@ pnpm start:metering
 
 The API listens at `http://127.0.0.1:3001` and creates `apps/metering/data/usage.sqlite` automatically. Defaults are five credits per user per UTC day. To override them, set `PORT`, `DAILY_QUOTA`, or `DATABASE_PATH` in the environment or copy `apps/metering/.env.example` to `apps/metering/.env`. Relative database paths resolve from `apps/metering`.
 
+`DAILY_QUOTA` must be a positive integer.
+
 ### Request and response example
 
 Check the balance for a fresh user.
@@ -117,6 +119,8 @@ Open `http://127.0.0.1:5173`. The command builds the React client and serves it 
 3. Select a task in one tab and delete it in the other. The first tab closes the editor. Restarting the mock server restores the seeded board and resets the activity log.
 
 ### HTTP and SSE example
+
+Send JSON as UTF-8. The API returns `415 unsupported_charset` for an unsupported charset and `400` for malformed UTF-8 or ill-formed title text.
 
 Open the event stream in one terminal and leave it running.
 

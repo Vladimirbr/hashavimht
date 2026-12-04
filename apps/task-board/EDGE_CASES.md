@@ -21,4 +21,4 @@
 ## Defects corrected during review
 
 - **Obsolete alert after deletion.** A delayed editor conflict fell back to a board-level alert when the editor disappeared. Message rendering now distinguishes board, inline, and editor scope. The state regression and two-tab check both deliver deletion before the delayed `409`.
-- **Malformed UTF-8 created a task with altered text.** The JSON parser used the replacement character for bad bytes before validating a title. The server now validates UTF-8 bytes before parsing. The HTTP regression checks both POST and PATCH and compares the whole board before and after rejection.
+- **Malformed UTF-8 created a task with altered text.** The JSON parser used the replacement character for bad bytes before validating a title. The server checks raw UTF-8 before parsing and accepts only the UTF-8 charset. Title validation also rejects escaped lone surrogates after parsing. HTTP regressions compare the whole board before and after rejecting malformed bytes, charset aliases and UTF-16, and ill-formed titles.
