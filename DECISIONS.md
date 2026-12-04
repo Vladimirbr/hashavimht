@@ -22,7 +22,14 @@ See [Task 1 Architecture Trade-offs](apps/metering/TRADE_OFFS.md) for alternativ
 
 ## Limits and deferred work
 
+- The three-hour delivery budget and finite Codex usage put verified admission, billing evidence, and clean-clone startup first. Direct SQL, explicit dependency injection, and the local simulation kept the implementation and review small. A shared database, worker queue, and production recovery mechanisms would require additional implementation and fault testing.
 - The local app trusts the path user ID, binds to loopback, and serves one process and local file. Authentication, shared storage across hosts, reconciliation of pending calls, audit export, and ledger retention are design topics for a deployed service.
 - The ledger and idempotency keys remain in the database until removed by an operator. Avoid personal data in keys. A prompt digest is for equality checks and does not make easily guessed content confidential.
 - Use the platform's process shutdown for the local exercise. The process releases database locks on exit. An interrupted admission that committed remains charged, with its outcome pending if the final write did not finish.
 - Task 2 is outside the current implementation phase.
+
+## Optional delivery improvement — Docker
+
+Keep the documented pnpm workflow as the primary startup path. After both assignments pass their clean-clone checks, consider Docker if the remaining time and Codex budget cover both packaging and verification. A container can give reviewers a pinned runtime without installing Node locally. It adds image builds, network configuration, and volume permissions to troubleshoot. Prefer the verified pnpm path alone if a second startup path would take time away from required work or cannot be tested.
+
+If selected, use two minimal Dockerfiles, a root `compose.yaml` and `.dockerignore`, pinned Node and pnpm versions, and the frozen dependency lockfile. Run each application as a non-root user, make the bind address and ports configurable, and mount the Task 1 SQLite data directory in a named volume writable by that user. Verify individual and combined startup, both images, application routes, and persistence after recreating the metering container. Add README commands only after those checks pass.
