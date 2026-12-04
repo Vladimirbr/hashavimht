@@ -166,7 +166,7 @@ event: update
 data: {"instanceId":"7691ae5c-f35f-4990-9230-800546d4b242","revision":1}
 ```
 
-React owns one confirmed snapshot in a reducer at the shared parent. Counts and groups are derived from its tasks, and the editor keeps a local sparse draft. A write compares the original values of only the edited fields. On a conflict, the editor keeps the draft and offers to reload the latest values. The root verification commands above cover both applications.
+React owns one confirmed snapshot in a reducer at the shared parent. This gives all five views the same confirmed data and makes snapshot ordering easy to test. Counts and groups are derived from its tasks, and the editor keeps a local sparse draft. A write compares the original values of only the edited fields. On a conflict, the editor keeps the draft and offers to reload the latest values. The root verification commands above cover both applications.
 
 See the [Task 2 design](apps/task-board/DESIGN.md), [architecture trade-offs](apps/task-board/TRADE_OFFS.md), and [edge cases and verification](apps/task-board/EDGE_CASES.md).
 
