@@ -35,6 +35,8 @@ See [Task 1 Architecture Trade-offs](apps/metering/TRADE_OFFS.md) for alternativ
 - Keep manual recovery for ambiguous task creation. Retrying a committed create after its response is lost can create a duplicate. The [Task 2 trade-offs](apps/task-board/TRADE_OFFS.md) describe stronger options and when to use them.
 - Defer optimistic writes, persistence, authentication, and per-client SSE buffer management. Use the remaining delivery time for deterministic state tests, HTTP/SSE verification, and browser checks.
 
+See [Task 2 architecture alternatives](apps/task-board/TRADE_OFFS.md) for the rationale and [edge-case verification](apps/task-board/EDGE_CASES.md) for verification evidence and limits.
+
 ## Optional delivery improvement — Docker
 
 Keep the documented pnpm workflow as the primary startup path. After both assignments pass their clean-clone checks, consider Docker if the remaining time and Codex budget cover both packaging and verification. A container can give reviewers a pinned runtime without installing Node locally. It adds image builds, network configuration, and volume permissions to troubleshoot. Prefer the verified pnpm path alone if a second startup path would take time away from required work or cannot be tested.

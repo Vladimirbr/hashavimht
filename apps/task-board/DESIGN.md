@@ -20,20 +20,8 @@ Only the active SSE connection can introduce a new server instance. The client i
 
 A partial patch compares the original values of the changed fields against current values. Concurrent edits to different fields combine. If any edited field differs, the whole patch returns `409` with the latest snapshot and the conflicting field names. The editor preserves the draft and offers to reload the latest values. A missing task returns `404` with a snapshot so an editor can close when another client deletes the task. The value comparison cannot detect an ABA edit where a field changes from A to B and back to A. Per-field version counters could detect that history if it mattered.
 
-## Trade-offs and limits
+## Scope and verification
 
-- A task array and a lifted reducer fit five panels on one screen. Normalized state, Context, or Zustand would help with larger data sets or deeper consumers. A query cache and a state library add coordination that this board does not need.
-- SSE pushes background changes without a polling interval. WebSocket provides a bidirectional channel, while this app already sends writes over HTTP. Full snapshots simplify ordering and reconnect recovery at the cost of sending the board and recent feed after each change.
-- Confirmed updates keep all five views consistent through failures. Optimistic changes could improve perceived latency on slow networks and would need an additional rollback and reconciliation policy.
-- The board and feed reset on restart. Slow SSE consumers have no per-client buffer cap. The recent-activity cap limits the feed portion of each snapshot. Sustained production traffic would call for per-client backpressure management and fit-for-purpose persistence and access control.
+The board and recent feed reset on restart. The service runs on loopback with one in-memory board and keeps the last 30 activity entries.
 
-## Verification
-
-The Node tests cover atomic mutations, per-field conflicts, activity identity and history size, empty-board simulation, selection invalidation, derived data, dirty fields, snapshot ordering, and two-client HTTP/SSE synchronization.
-
-The adversarial review found two edge cases and added regressions for both.
-
-- A delayed editor conflict could fall back to a global alert after SSE removed its task. Error presentation now distinguishes board, inline, and editor scope. The state regression delivers the deletion before the older conflict and checks that no alert appears for the removed task.
-- The JSON parser replaced malformed UTF-8 with the Unicode replacement character and could store the altered title. Strict decoding checks the raw UTF-8 bytes before parsing. The HTTP regression checks that malformed POST and PATCH requests return `400` with tasks, revision, and activity unchanged.
-
-The browser check exercised all five panels, cross-tab propagation, dirty and untouched fields during a server update, conflicts in both the editor and list, remote deletion, and a write whose response was lost after commit. It also checked a reconnect at the same revision and a delayed old-instance response arriving after restart. A React development run confirmed that Strict Mode's setup, cleanup, and setup cycle left one live EventSource. See the root README for startup and workspace checks.
+See [trade-offs](TRADE_OFFS.md) for alternatives and scaling criteria. See [edge cases](EDGE_CASES.md) for the handling, automated and browser evidence, known limitations, and regressions added after adversarial review. The [root README](../../README.md) provides startup and verification commands.

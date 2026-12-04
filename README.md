@@ -78,7 +78,9 @@ Open `http://127.0.0.1:5173`. The command builds the React client and serves it 
 2. Open the board in a second tab. New edits and mock-server updates propagate to both tabs over SSE. Mock updates appear in the activity log every few seconds while tasks remain.
 3. Select a task in one tab and delete it in the other. The first tab closes the editor. Restarting the mock server restores the seeded board and resets the activity log.
 
-React owns one confirmed snapshot in a reducer at the shared parent. Counts and groups are derived from its tasks, and the editor keeps a local sparse draft. A write compares the original values of only the edited fields. On a conflict, the editor keeps the draft and offers to reload the latest values. See the [Task 2 design](apps/task-board/DESIGN.md) for synchronization rules and [Task 2 trade-offs](apps/task-board/TRADE_OFFS.md) for ambiguous creation and retry alternatives. The root verification commands above cover both applications.
+React owns one confirmed snapshot in a reducer at the shared parent. Counts and groups are derived from its tasks, and the editor keeps a local sparse draft. A write compares the original values of only the edited fields. On a conflict, the editor keeps the draft and offers to reload the latest values. The root verification commands above cover both applications.
+
+See the [Task 2 design](apps/task-board/DESIGN.md), [architecture trade-offs](apps/task-board/TRADE_OFFS.md), and [edge cases and verification](apps/task-board/EDGE_CASES.md).
 
 ## AI tooling
 
