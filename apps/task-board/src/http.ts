@@ -34,7 +34,11 @@ export function createBoardApp(board: Board, staticDir?: string) {
     express.json({
       limit: "16kb",
       verify(_request, _response, body, encoding) {
-        if (encoding !== "utf-8") return;
+        if (encoding !== "utf-8") {
+          throw Object.assign(new Error("JSON must use UTF-8"), {
+            type: "charset.unsupported",
+          });
+        }
         try {
           new TextDecoder("utf-8", { fatal: true }).decode(body);
         } catch {
@@ -105,14 +109,15 @@ export function createBoardApp(board: Board, staticDir?: string) {
       next(error);
       return;
     }
-    if (
-      error &&
-      typeof error === "object" &&
-      "type" in error &&
-      error.type === "entity.parse.failed"
-    ) {
-      response.status(400).json({ error: "invalid_request" });
-      return;
+    if (error && typeof error === "object" && "type" in error) {
+      if (error.type === "charset.unsupported") {
+        response.status(415).json({ error: "unsupported_charset" });
+        return;
+      }
+      if (error.type === "entity.parse.failed") {
+        response.status(400).json({ error: "invalid_request" });
+        return;
+      }
     }
     if (
       error &&

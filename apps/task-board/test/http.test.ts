@@ -184,3 +184,50 @@ test("rejects malformed UTF-8 in create and patch without changing the board", a
     assert.deepEqual(board.getSnapshot(), before);
   }
 });
+
+test("rejects unsupported JSON charsets and escaped lone surrogates without a change", async (t) => {
+  const board = createBoard({ initialTasks: [] });
+  const before = board.getSnapshot();
+  const url = (await startBoard(t, board)) + "/api/tasks";
+  const cases = [
+    {
+      charset: "utf-8-",
+      body: Uint8Array.from([
+        ...Buffer.from('{"title":"'),
+        0xc3,
+        ...Buffer.from('"}'),
+      ]),
+      status: 415,
+      error: "unsupported_charset",
+    },
+    {
+      charset: "utf-16le",
+      body: Uint8Array.from(
+        Buffer.from('{"title":"Unsupported encoding"}', "utf16le"),
+      ),
+      status: 415,
+      error: "unsupported_charset",
+    },
+    {
+      charset: "utf-8",
+      body: JSON.stringify({ title: String.fromCharCode(0xd800) }),
+      status: 400,
+      error: "invalid_task",
+    },
+  ];
+
+  for (const { charset, body, status, error } of cases) {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json; charset=" + charset,
+        "X-Board-Instance": before.instanceId,
+      },
+      body,
+      signal: AbortSignal.timeout(5000),
+    });
+    assert.equal(response.status, status, charset);
+    assert.deepEqual(await response.json(), { error });
+    assert.deepEqual(board.getSnapshot(), before);
+  }
+});

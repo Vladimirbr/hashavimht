@@ -61,6 +61,7 @@ function validField(key: TaskField, value: unknown): boolean {
     case "title":
       return (
         typeof value === "string" &&
+        value.isWellFormed() &&
         value.trim().length > 0 &&
         value.trim().length <= 120
       );
